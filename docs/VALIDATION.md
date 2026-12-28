@@ -37,6 +37,18 @@ official installer:
 | real `tokenizer.model` download from the pinned revision | 4,241,003 B, SHA-256 `61a7b147…c8e2` — exact pin match |
 | dry-run against a live enabled install | every site `enabled`, `Dry-run complete - nothing was changed.`, exit 0 |
 
+**Release exe** (the frozen `PolydexProSetup.exe` 1.1.0, PyInstaller, same source file), run
+elevated against a fresh official Polydex 1.1.1 install in the VM:
+
+| exe run | result |
+|---------|--------|
+| `--no-model` on the stock install | every site stock → backups → three layers applied, all `[PASS]`, exit 0; independent read: `48 89 C8 C7 00 01 01 00 00 C3` @ `0x2F80`, `B0 01 C3` @ `0x141B80`, `32 C0 C3` @ `0x141F40`, shim present |
+| immediate re-run | every site `enabled`, all `[PASS]`, exit 0, **binary mtimes unchanged** — nothing rewritten |
+| `--restore` | all `[PASS]`, exit 0; both binaries byte-identical to their `.bak` (SHA-256), shim removed |
+
+(The stock `semantic/__init__.py` itself references `has_pro_plan` - the very call the shim pins -
+so "shim removed" is checked by the shim's own marker lines, not that name.)
+
 The suite itself caught one real bug during development: the stale-backup fix initially archived
 the old `.bak` without taking a fresh one, so an enabled binary could end up without any backup —
 the fall-through is now tested (`test_stale_backup_archived_with_single_bak_suffix`).
