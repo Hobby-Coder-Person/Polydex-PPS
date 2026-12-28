@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile check
+        run: python -m py_compile PolydexProSetup.py
+      - name: Version banner
+        run: python PolydexProSetup.py --version
+      - name: Dry-run guard (no Polydex on the runner)
+        shell: pwsh
+        run: |
+          python PolydexProSetup.py --dry-run
+          if ($LASTEXITCODE -ne 1) {
+            throw "expected exit 1 (Polydex not found), got $LASTEXITCODE"
+          }

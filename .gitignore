@@ -1,0 +1,18 @@
+# ---- Local runs: never committed ---------------------------------------------
+# Anything produced by running the setup or Polydex on this machine.
+*.log
+*.bak
+*.bak-*
+*.part
+*.dmp
+
+# ---- Build outputs (regenerable) ----------------------------------------------
+# The release .exe is built locally and published to GitHub Releases, not committed.
+__pycache__/
+build/
+dist/
+*.spec
+
+# ---- Editor / OS noise ---------------------------------------------------------
+Thumbs.db
+.DS_Store

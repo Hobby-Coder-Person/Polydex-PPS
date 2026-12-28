@@ -1,0 +1,14 @@
+[project]
+name = "polydex-pps-setup"
+version = "1.0.0"
+description = "Polydex PPS - local Pro Search enablement and SigLIP 2 model install for Polydex"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+classifiers = [
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
