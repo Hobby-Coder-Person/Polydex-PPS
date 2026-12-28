@@ -1,6 +1,6 @@
 # Polydex-PPS
 
-[![ci](https://github.com/Hobby-Coder-Person/Polydex-PPS/actions/workflows/ci.yml/badge.svg)](https://github.com/Hobby-Coder-Person/Polydex-PPS/actions/workflows/ci.yml)
+[![ci](https://github.com/Hobby-Coder-Person/Polydex-PPS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Hobby-Coder-Person/Polydex-PPS/actions/workflows/ci.yml)
 
 **Polydex PPS** ("Pro-less Pro Search") enables the local Pro Search feature of the **Polydex** asset
 browser and installs the semantic search model it runs on.
