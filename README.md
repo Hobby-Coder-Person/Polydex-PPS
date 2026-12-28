@@ -51,6 +51,11 @@ You need a Windows x64 PC and **Polydex 1.1.1** installed - the build the curren
 Everything stays on your PC. Changed your mind? **`--restore`** returns the application to the stock
 build; add **`--purge-model`** to remove the model folder with it.
 
+**Tip — keep it enabled: turn off automatic updates in Polydex's settings.** A self-downloaded
+update installs fresh binaries and silently overwrites the local improvements, so Pro Search drops
+out until you re-run the setup. The model is unaffected (it lives in app data), and if an update
+slips through anyway, just run the setup again — it is idempotent and re-applies everything.
+
 ## Options
 
 | flag | meaning |

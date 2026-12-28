@@ -207,9 +207,11 @@ comes from a different build than the installed files - `--force-version` overri
 
 ## 9. Update survival
 
-Polydex's self-update (`auto_download_updates` in `settings.ini`) replaces the patched binaries.
-Just run the setup again afterwards - every step is idempotent. The search model survives updates
-(it lives in app data). A stale `.bak` from an older build is archived automatically as
+Polydex can self-update (`auto_download_updates` in `settings.ini`); an update installs fresh
+binaries, which overwrites the local improvements on the exe/DLL layers — **turn automatic updates
+off in Polydex's settings** to keep an enabled install stable. The search model survives updates
+(it lives in app data). If an update lands anyway, just run the setup again — every step is
+idempotent. A stale `.bak` from an older build is archived automatically as
 `.bak-<timestamp>` before a fresh backup is taken.
 
 ## 10. Rebuilding the release exe
