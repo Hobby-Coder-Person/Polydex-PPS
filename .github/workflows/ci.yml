@@ -16,6 +16,10 @@ jobs:
           python-version: "3.12"
       - name: Compile check
         run: python -m py_compile PolydexProSetup.py
+      - name: Regression suite (49 cases, synthetic installs - no Polydex needed)
+        env:
+          PPS_NO_PAUSE: "1"
+        run: python -m unittest discover -s tests -v
       - name: Version banner
         run: python PolydexProSetup.py --version
       - name: Dry-run guard (no Polydex on the runner)

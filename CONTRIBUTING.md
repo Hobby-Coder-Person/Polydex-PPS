@@ -1,9 +1,19 @@
 # Contributing
 
-Set the project up as in the [README](README.md), then run `python PolydexProSetup.py --dry-run`
-before you send a change: on a machine with Polydex installed it must end with
-`Dry-run complete - nothing was changed.` and exit 0. CI runs the same script on a machine *without*
-Polydex and expects the graceful not-found exit (1) instead.
+Set the project up as in the [README](README.md), then check a change before you send it:
+
+```
+python -m unittest discover -s tests      # must be all green (no Polydex needed)
+python PolydexProSetup.py --dry-run       # on a machine with Polydex installed it must end with
+                                         # Dry-run complete - nothing was changed. and exit 0
+```
+
+CI runs both on every push, plus the same dry-run on a machine *without* Polydex, where the
+graceful not-found exit (1) is expected.
+
+The suite needs nothing but Python 3.8+ on Windows: the patch-layer tests build synthetic PE32+
+fixtures, and the download tests run against mocked responses - no network, no Polydex install.
+If you touch `PolydexProSetup.py`, add or extend a case in `tests/` that fails without your change.
 
 ## Never commit
 

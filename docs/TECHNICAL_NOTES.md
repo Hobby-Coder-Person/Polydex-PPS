@@ -33,14 +33,18 @@ backend only issues to Pro accounts (`poliigon_client/api.py: get_search_model_u
 `0x2F80` (image base `0x180000000`, `.text` RVA `0x1000` @ raw `0x400`).
 `current()` is `verify(storedJws())`, so one stub covers every DLL consumer.
 
-**Stub (10 bytes, overwrites the original prologue; bytes 10..19 of the
-patch window are refreshed from the backup - a no-op on a stock file):**
+**Stub (10 bytes, overwrites the original prologue; nothing outside the 10
+stub bytes is touched):**
 
 ```asm
 mov rax, rcx                 ; 48 89 C8   sret pointer
-mov dword ptr [rax], 00010101h   ; C7 00 01 01 01 00
+mov dword ptr [rax], 00000101h   ; C7 00 01 01 00 00
 ret                          ; C3
 ```
+
+1.0.0 deployed `00010101h` (trial byte set, empirically inert). 1.1.0 pins trial to `0`;
+the setup recognizes **both** byte patterns as *enabled* and never rewrites a binary that
+already carries either one.
 
 **Flag layout** (`EntitlementFlags`, resolved empirically - see §6):
 
@@ -48,7 +52,7 @@ ret                          ; C3
 |--------|---------|------------|
 | +0 | `valid` | 1 |
 | +1 | Pro-plan flag (read by the pyd encoder check: `*(char*)(flags+1)`) | 1 |
-| +2 | trial flag — set to 1 by the deployed bytes; empirically inert (the QML `isTrial` getter is pinned false by layer 2, and the running build shows no trial UI) | 1 |
+| +2 | trial flag — `0` in the 1.1.0 stub (`1` in a 1.0.0 install is accepted; the QML `isTrial` getter is pinned false by layer 2 either way) | 0 |
 | +8 | `exp` (int64) | left as caller's zero → no expiry |
 
 **Do not** write the `exp` qword at `[rax+8]` in the stub: at least one caller passes a return slot
@@ -133,6 +137,9 @@ the app's own string tables:
 
 Sources: `https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX`
 (`onnx/text_model_fp16.onnx`, `onnx/vision_model.onnx`, `tokenizer.model`).
+Since 1.1.0 the setup downloads from a **pinned immutable revision**
+(`resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a`) and verifies every file against pinned
+sizes and SHA-256 hashes after transfer, so a changed upstream export can never silently land.
 
 Tensor names, verified against the C++ encoder's expectations:
 
@@ -180,10 +187,10 @@ background passes, `Semantic search enabled` in the log.
 
    | site | expected |
    |---|---|
-   | `entitlement.dll` @ `0x2F80` | `48 89 C8 C7 00 01 01 01 00 C3` |
+   | `entitlement.dll` @ `0x2F80` | `48 89 C8 C7 00 01 01 00 00 C3` (1.1.0 stub, trial `0`) — a 1.0.0 install shows `48 89 C8 C7 00 01 01 01 00 C3` and is equally valid |
    | `Polydex.exe` @ `0x141B80` | `B0 01 C3` |
    | `Polydex.exe` @ `0x141F40` | `32 C0 C3` |
-   | `server/src/semantic/__init__.py` | shim line present |
+   | `server/src/semantic/__init__.py` | shim line present, file's original newline style preserved |
 
 3. Fresh log (`%APPDATA%\Polydex\logs\`) contains `siglip2-b16-384 vision graph loaded (webgpu)` and
    `Semantic scan finished: N encoded, 0 failed`.

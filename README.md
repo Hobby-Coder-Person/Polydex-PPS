@@ -10,27 +10,27 @@ on your GPU, that indexes your assets and answers plain-language searches. The s
 behind a plan check. PPS is a single self-contained setup that switches the local pipeline on and
 places the model files where the app looks for them. Everything runs on your PC; nothing leaves it.
 
-A second run on an enabled install (`--dry-run`, paths shortened):
+A second run on an already-enabled install (`--dry-run`, paths shortened):
 
 ```
 ==============================================================
- Polydex PPS - Pro Search setup 1.0.0  |  2026-12-29 02:50
+ Polydex PPS - Pro Search setup 1.1.0  |  2026-12-29 03:48
  Local enablement toolkit for Polydex 1.1.1 (Windows x64)
 ==============================================================
+log: %TEMP%\PolydexProSetup.log
 
 [1/5] locating the Polydex install
   install: C:\Program Files\Polydex\Polydex  (Polydex 1.1.1)
 [2/5] preparing
   [dry-run] a running Polydex would be closed here
-[3/5] backing up and applying the local improvements
-  already enabled: entitlement.dll verify() stub
-  already enabled: EntitlementClient.hasProPlan -> true
-  already enabled: EntitlementClient.isTrial -> false
-  already enabled: semantic/__init__.py shim
+[3/5] checking patch sites and backing up
+  entitlement.dll verify(): enabled
+  EntitlementClient.hasProPlan -> true: enabled
+  EntitlementClient.isTrial -> false: enabled
+  semantic/__init__.py shim: enabled
 [4/5] installing the search model (SigLIP 2, ONNX)
   [dry-run] would ensure the model bundle under %APPDATA%\Polydex\models
 [5/5] verifying
-  [dry-run] checks run on a real pass
 --------------------------------------------------------------
 Dry-run complete - nothing was changed.
 ```
@@ -63,8 +63,9 @@ build; add **`--purge-model`** to remove the model folder with it.
 | `--install-dir <dir>` | override the detected install directory |
 | `--appdata <dir>` | override `%APPDATA%` - use when the elevation account differs from the account that runs Polydex |
 | `--force-version` | proceed even if the installed Polydex is not 1.1.1 (patch sites are build-specific - inspect first) |
-| `--launch` | start Polydex when finished |
+| `--launch` | start Polydex (de-elevated, as your desktop account) when finished |
 | `--log <file>` | log path (default `%TEMP%\PolydexProSetup.log`) |
+| `--no-pause` | skip the "press a key" hold when launched by double-click (`PPS_NO_PAUSE=1` works too) |
 
 ## How it works
 
@@ -78,11 +79,16 @@ verifying every patched byte by reading it back:
 | Python tier | `server/src/semantic/__init__.py` | a one-line shim pinning `polydex.has_pro_plan()` |
 | search model | `%APPDATA%\Polydex\models\siglip2-b16-384\` | the SigLIP 2 ONNX bundle + `manifest.json` |
 
-Before writing anything, the setup backs up both binaries as `.bak`, and it only writes where it
-finds the exact stock bytes - or an already-applied patch, in which case it does nothing. That is
-what makes it safe to re-run after a Polydex self-update. The model bundle is the public
-[SigLIP 2 base/16@384 ONNX export](https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX);
-the setup also places the flat copies and `manifest.json` that the app's Python side checks.
+Nothing is written until every patch site has been read and classified as *stock* or *already
+enabled* - any unknown build aborts before the first write, so a partial pass cannot happen. Both
+binaries are backed up as `.bak` (only from stock files; a stale backup from another build is
+archived, not overwritten), writes are atomic with full rollback on failure, and re-running on an
+enabled install touches nothing. That is what makes it safe to re-run after a Polydex self-update.
+The model bundle is the public
+[SigLIP 2 base/16@384 ONNX export](https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX),
+downloaded from a pinned, immutable revision and verified against pinned SHA-256 hashes and exact
+sizes before it is ever used; the setup also places the flat copies (as hard links where the
+filesystem allows) and `manifest.json` that the app's Python side checks.
 
 The full patch-site walkthrough - locating chains, flag layout, crash forensics - is in the
 [technical notes](docs/TECHNICAL_NOTES.md).
@@ -100,7 +106,9 @@ Every mode was tested end to end on a clean Windows 11 VM against the **official
 | D | offline `--model-dir` | full recovery from stock binaries + local cache, zero network, all `[PASS]` |
 
 Each result was also confirmed by an independent byte read outside the setup. The raw logs are in
-the [validation record](docs/VALIDATION.md).
+the [validation record](docs/VALIDATION.md). Since 1.1.0 the setup also ships a 49-case
+regression suite ([`tests/`](tests)) covering every layer, the download integrity checks, quoting,
+backups and full end-to-end runs against synthetic installs - CI runs it on every push.
 
 ## What's inside
 
@@ -108,8 +116,9 @@ the [validation record](docs/VALIDATION.md).
 |---|---|
 | [`PolydexProSetup.py`](PolydexProSetup.py) | The setup - one file, standard library only |
 | [`Setup-PolydexPPS.cmd`](Setup-PolydexPPS.cmd) | Run it from a clone without building |
+| [`tests/`](tests) | 49-case regression suite (synthetic PE fixtures, mocked downloads) |
 | [`docs/`](docs) | Technical notes and the validation record |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Compile + smoke checks on every push |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Compile + tests + smoke checks on every push |
 
 ## Building from source
 

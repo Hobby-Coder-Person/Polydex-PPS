@@ -23,6 +23,33 @@ independent PowerShell read of the patched bytes outside the setup.
 Reference model sizes seen in runs B and D: `text_model.onnx` 564,862,230 B,
 `vision_model.onnx` 372,975,112 B, `tokenizer.model` 4,241,003 B.
 
+## 1.1.0 re-validation (29 December 2026)
+
+1.1.0 was a hardening rewrite prompted by an external audit, so it was re-validated in a fresh
+Windows 11 VM (Python 3.12.10) around its new regression suite rather than only around the
+official installer:
+
+| check | result |
+|-------|--------|
+| `python -m unittest discover -s tests` | **49/49 OK, exit 0** — site states (incl. the legacy 1.0.0 stub, indented-import refusal), apply + idempotent re-run (mtimes unchanged), partial-failure aborts with nothing written, CRLF preservation, stale-backup archiving, quoting/elevation arguments, mocked download completeness + hash failures, hardlink placement, end-to-end apply/restore/purge |
+| `Setup-PolydexPPS.cmd` with `py`/`python` present | launcher ran the setup, exit 0 |
+| `Setup-PolydexPPS.cmd` with PATH stripped to `System32` | clear "Python 3 was not found" message + the release-exe alternative, exit 9009 |
+| real `tokenizer.model` download from the pinned revision | 4,241,003 B, SHA-256 `61a7b147…c8e2` — exact pin match |
+| dry-run against a live enabled install | every site `enabled`, `Dry-run complete - nothing was changed.`, exit 0 |
+
+The suite itself caught one real bug during development: the stale-backup fix initially archived
+the old `.bak` without taking a fresh one, so an enabled binary could end up without any backup —
+the fall-through is now tested (`test_stale_backup_archived_with_single_bak_suffix`).
+
+One environmental finding worth recording: on a **freshly imaged Windows profile** the Python
+TLS stack can fail to verify `huggingface.co` (`CERTIFICATE_VERIFY_FAILED: unable to get local
+issuer certificate`) because Windows has not yet fetched the site's chain intermediates into the
+certificate store — python's `ssl` sees the raw store, not Windows' on-demand chain fetching. One
+TLS handshake from any Windows program (a browser, or one PowerShell `Invoke-WebRequest`) warms
+the store and python verifies normally afterwards; the 940 MB download in run B above was
+unaffected on a warmed VM. 1.1.0 detects this specific failure and prints the browser hint
+instead of a bare TLS error, and its retry loop still makes all three attempts.
+
 ## Environment note
 
 Polydex itself (Qt Quick 3D) does not start in a GPU-less Hyper-V VM — the **stock** build crashes
@@ -31,10 +58,11 @@ build behaves identically. Both crashpad minidumps were captured and compared be
 this to the environment; the running-app proof is on real hardware, where the same patched bytes
 run with `Semantic search enabled`.
 
-## Raw logs
+## Raw logs (1.0.0 runs A–D)
 
-Recorded with the pre-1.0.0 console banner; the patch and verification logic is byte-identical
-to the 1.0.0 release.
+Recorded with the pre-1.0.0 console banner; the patch sites and checks are those of the 1.0.0
+release (1.1.0 writes the same layers with the trial byte pinned to `0` and is covered by the
+re-validation section above).
 
 ### Run A — patch pass
 
